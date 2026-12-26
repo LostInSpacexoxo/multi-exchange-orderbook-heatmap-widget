@@ -1,4 +1,4 @@
-import { build } from "esbuild";
+import { build } from "esbuild-wasm";
 import { copyFile, chmod } from "node:fs/promises";
 await build({
   entryPoints: ["web/widget.ts"],
