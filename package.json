@@ -13,7 +13,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./dist/*": "./dist/*"
+    "./dist/widget.js": "./dist/widget.js",
+    "./dist/widget.html": "./dist/widget.html",
+    "./dist/embed.html": "./dist/embed.html",
+    "./dist/widget.css": "./dist/widget.css"
   },
   "bin": {
     "multi-exchange-orderbook-heatmap-widget": "dist/cli.js"

@@ -20,18 +20,36 @@ import {
 
 // Network limits only. Leave SDK request signing and attribution at their defaults.
 const network = { timeout: 5000, maxRedirects: 0 };
-const clients = {
-  binance: new MainClient({}, network),
-  bybit: new RestClientV5({}, network),
-  okx: new OKX({}, network),
-  bitget: new RestClientV3({}, network),
-  gateio: new Gate({}, network),
-  kucoin: new Kucoin({}, network),
-  coinbase: new CBAdvancedTradeClient({}, network),
-  kraken: new Kraken({}, network),
-  htx: new HTX({}, network),
-  hyperliquid: new Hyperliquid({}, network),
-};
+/** @internal */
+export function createPublicClients(
+  sdk = {
+    MainClient,
+    RestClientV5,
+    OKX,
+    RestClientV3,
+    Gate,
+    Kucoin,
+    CBAdvancedTradeClient,
+    Kraken,
+    HTX,
+    Hyperliquid,
+  },
+) {
+  return {
+    binance: new sdk.MainClient({}, network),
+    bybit: new sdk.RestClientV5({}, network),
+    okx: new sdk.OKX({}, network),
+    bitget: new sdk.RestClientV3({}, network),
+    gateio: new sdk.Gate({}, network),
+    kucoin: new sdk.Kucoin({}, network),
+    coinbase: new sdk.CBAdvancedTradeClient({}, network),
+    kraken: new sdk.Kraken({}, network),
+    htx: new sdk.HTX({}, network),
+    hyperliquid: new sdk.Hyperliquid({}, network),
+  };
+}
+
+const clients = createPublicClients();
 
 async function read(exchange: Venue, symbol: string): Promise<RawBook> {
   const market = marketFor(exchange, symbol);

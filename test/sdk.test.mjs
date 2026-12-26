@@ -83,7 +83,40 @@ async function mock(config) {
 axios.defaults.adapter = createRequire(import.meta.url)(
   "axios",
 ).defaults.adapter = mock;
-const { snapshot } = await import("../dist/adapters.js");
+const { snapshot, createPublicClients } = await import("../dist/adapters.js");
+
+test("all adapter constructors receive empty SDK options and only transport limits", () => {
+  const constructors = new Proxy(
+    {},
+    {
+      get: (_, name) =>
+        class {
+          constructor(options, network) {
+            this.name = name;
+            assert.deepEqual(options, {});
+            assert.deepEqual(network, { timeout: 5000, maxRedirects: 0 });
+          }
+        },
+    },
+  );
+  const clients = createPublicClients(constructors);
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(clients).map(([v, c]) => [v, c.name])),
+    {
+      binance: "MainClient",
+      bybit: "RestClientV5",
+      okx: "OKX",
+      bitget: "RestClientV3",
+      gateio: "Gate",
+      kucoin: "Kucoin",
+      coinbase: "CBAdvancedTradeClient",
+      kraken: "Kraken",
+      htx: "HTX",
+      hyperliquid: "Hyperliquid",
+    },
+  );
+});
+
 test("ten actual SDK requests use public methods and default headers", async () => {
   const s = await snapshot();
   assert.deepEqual(s.unavailable, []);
