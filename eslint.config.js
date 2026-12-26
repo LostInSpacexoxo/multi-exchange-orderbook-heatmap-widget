@@ -10,6 +10,7 @@ export default [
         process: "readonly",
         console: "readonly",
         URL: "readonly",
+        URLSearchParams: "readonly",
         fetch: "readonly",
         setTimeout: "readonly",
         Buffer: "readonly",
