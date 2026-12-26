@@ -75,3 +75,18 @@ test("CLI demo JSON and table, rejects sensitive or trading flags without echoin
   assert.equal(live.status, 1);
   assert.match(live.stderr, /SIEBLY.*0.1%/);
 });
+test("widget assets served with correct content types", async (t) => {
+  const get = await start(t);
+  for (const [path, type] of [
+    ["/", "html"],
+    ["/widget.html", "html"],
+    ["/embed.html", "html"],
+    ["/widget.css", "css"],
+    ["/widget.js", "javascript"],
+  ]) {
+    const res = await get(path);
+    assert.equal(res.status, 200);
+    assert.ok(res.headers.get("content-type").includes("text/" + type));
+    assert.ok((await res.text()).length > 100);
+  }
+});
