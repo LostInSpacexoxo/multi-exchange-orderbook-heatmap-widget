@@ -61,7 +61,7 @@ test("demo renders ten columns, walls, tooltips, cumulative ladder and band cont
   q("#chooser input").click();
   assert.equal(root().querySelectorAll("#matrix .brand").length, 9);
   q("#pause").click();
-  assert.equal(q("#status").textContent, "Paused");
+  assert.equal(q("#status").textContent, "Demo paused");
   q("#expand").click();
   assert.ok(q("#heat").classList.contains("expanded"));
   const next = mount({ demo: true, exchanges: ["bybit"] });
@@ -111,6 +111,9 @@ test("polling encodes filters, drops stale responses and never injects remote HT
 test("offline fallback is explicit and options reject credentials", async (t) => {
   const { window, mount, root } = setup(t);
   assert.throws(() => mount({ apiKey: "", demo: true }));
+  assert.throws(() =>
+    mount({ endpoint: "https://example.org/api?key=", demo: true }),
+  );
   assert.throws(() => mount({ endpoint: "https://example.org/api?key=" }));
   window.fetch = async () => {
     throw Error();
@@ -123,4 +126,41 @@ test("offline fallback is explicit and options reject credentials", async (t) =>
     /Feed unavailable/,
   );
   api.destroy();
+});
+test("polling waits for each read and stops on pause, unmount and remount", async (t) => {
+  const { window, mount, root } = setup(t);
+  const timers = new Map();
+  let i = 0;
+  window.setTimeout = (fn, ms) => {
+    timers.set(++i, { fn, ms });
+    return i;
+  };
+  window.clearTimeout = (id) => timers.delete(id);
+  const calls = [];
+  window.fetch = (url, options) =>
+    new Promise((resolve) => calls.push({ options, resolve }));
+  const first = mount({ intervalMs: 1500 });
+  const intervals = () => Array.from(timers.values()).map((t) => t.ms);
+  assert.deepEqual(intervals(), [12000]);
+  calls[0].resolve({ ok: true, json: async () => fixture() });
+  await tick();
+  assert.deepEqual(intervals(), [1500]);
+  timers.values().next().value.fn();
+  assert.equal(calls.length, 2);
+  const pause = root().getElementById("pause");
+  pause.click();
+  assert.equal(calls[1].options.signal.aborted, true);
+  calls[1].resolve({ ok: false });
+  await tick();
+  assert.deepEqual(intervals(), []);
+  pause.click();
+  assert.equal(calls.length, 3);
+  const second = mount({ demo: true });
+  assert.ok(calls[2].options.signal.aborted);
+  calls[2].resolve({ ok: false });
+  await tick();
+  first.destroy();
+  assert.deepEqual(intervals(), [5000]);
+  second.destroy();
+  assert.deepEqual(intervals(), []);
 });

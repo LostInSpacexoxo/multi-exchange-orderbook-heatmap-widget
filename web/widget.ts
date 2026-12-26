@@ -78,7 +78,7 @@ function mount(el: HTMLElement, options: WidgetOptions = {}) {
   )
     throw Error("Invalid display options");
   let url: URL | undefined;
-  if (!demo) {
+  if (!demo || options.endpoint !== undefined) {
     try {
       url = new URL(endpoint, location.href);
     } catch {
@@ -93,6 +93,7 @@ function mount(el: HTMLElement, options: WidgetOptions = {}) {
     )
       throw Error("Expected a public HTTP(S) endpoint without parameters");
   }
+  if (demo) url = undefined;
   instances.get(el)?.();
   const host = document.createElement("div");
   el.append(host);
@@ -194,7 +195,7 @@ function mount(el: HTMLElement, options: WidgetOptions = {}) {
           : current
             ? "Live"
             : "Offline";
-    get("status").textContent = state;
+    get("status").textContent = paused && current?.demo ? "Demo paused" : state;
     get("status").classList.toggle("live", state === "Live");
     get("clock").textContent = current
       ? current.asOf.slice(11, 19) + " UTC"
@@ -253,6 +254,8 @@ function mount(el: HTMLElement, options: WidgetOptions = {}) {
     current = undefined;
     stale = false;
     get("status").textContent = "Loading";
+    get("status").classList.remove("live");
+    get("warning").textContent = "";
     get("clock").textContent = "";
     updateControls();
     draw();
